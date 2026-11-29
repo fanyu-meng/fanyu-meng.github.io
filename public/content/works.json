@@ -342,6 +342,43 @@
   ],
   "podcast": [
     {
+      "id": "podcast-ep31",
+      "title": "他把万能青年旅店请到欧洲：一位诗人量子物理博士",
+      "summary": "李靖白天在慕尼黑做量子多体物理研究，晚上和周末做乐队、厂牌和中欧巡演，今年3月把万能青年旅店的演出办到了柏林。他讲了这场演出的幕后，比较了中国和欧洲的现场环境，也聊到一个做物理的人为什么写诗。",
+      "url": "https://www.xiaoyuzhoufm.com/episode/6b0be85d8006ecbdc5fd08f6",
+      "meta": "破壁圆桌 · EP31 · 49 分钟 · 李靖",
+      "topic": "播客",
+      "links": [
+        {
+          "label": "小宇宙单集",
+          "url": "https://www.xiaoyuzhoufm.com/episode/6b0be85d8006ecbdc5fd08f6"
+        }
+      ],
+      "chapters": [
+        {
+          "seconds": 469,
+          "title": "从帮朋友介绍场地到承办中国乐队的欧洲演出"
+        },
+        {
+          "seconds": 866,
+          "title": "万能青年旅店柏林演出的幕后"
+        },
+        {
+          "seconds": 1188,
+          "title": "中国和欧洲的现场环境"
+        },
+        {
+          "seconds": 2196,
+          "title": "带父母第一次看现场"
+        },
+        {
+          "seconds": 2380,
+          "title": "写诗和物理"
+        }
+      ],
+      "episodeNumber": 31
+    },
+    {
       "id": "podcast-ep30",
       "title": "从大厂到创业：朱师傅聊AI和工业设计",
       "summary": "离开慕尼黑的大厂后，朱师傅开始独立接工业设计项目。他拿机械臂抓球举例，聊 AI 如何从效果图走到能运动的产品，也谈自由职业的第一批客户从哪儿来。",
