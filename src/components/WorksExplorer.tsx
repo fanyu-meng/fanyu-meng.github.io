@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, ChevronDown, ChevronUp, Code2, Guitar, Headphones, Mic, PenLine, Pin, Search, Ticket } from 'lucide-react';
+import { BookOpen, ChevronDown, ChevronUp, Code2, Guitar, Headphones, Mic, PenLine, Search, Ticket } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import articleIndexUrl from '../../public/content/acoustics-index.json?url';
 import worksIndexUrl from '../../public/content/works.json?url';
@@ -11,6 +11,7 @@ import { VideoPlayer, videoSources, withVideoArchive, type ArchivedVideo } from 
 import VideoGallery from './VideoGallery';
 import CreationStats from './CreationStats';
 import CareerTimeline from './CareerTimeline';
+import { recentlyUpdatedWorks } from '@/lib/site-updates';
 import './works-explorer.css';
 
 const categories = {
@@ -317,16 +318,24 @@ function hrefFor(address: Address) {
   return '#/works' + (query ? '?' + query : '');
 }
 
+const kinds: Kind[] = ['reviews', 'podcast', 'articles', 'video', 'github', 'club'];
+
 function orderWorks(works: WorksFile, articles: Entry[]) {
-  const groups: Record<Kind, Work[]> = { reviews: [], podcast: [], articles: [], video: [], github: [], club: [] };
-  for (const kind of Object.keys(groups) as Kind[]) {
-    groups[kind] = (kind === 'articles' ? articles : works[kind] || []).map(entry => ({ ...entry, kind }));
-    // Pinned podcast episodes lead their list, as pinned videos already do.
-    if (kind === 'podcast') groups[kind].sort((a, b) => Number(Boolean(b.featured)) - Number(Boolean(a.featured)));
+  return kinds.flatMap(kind => (kind === 'articles' ? articles : works[kind] || []).map(entry => ({ ...entry, kind })));
+}
+
+// The date each work is sorted by in the All list. A work without a date takes the date of the work
+// before it in its own source list, so it stays next to it; one with nothing before it goes last.
+function sortDates(works: WorksFile, articles: Entry[]) {
+  const dates = new Map<string, string>();
+  for (const kind of kinds) {
+    let last = '';
+    for (const entry of kind === 'articles' ? articles : works[kind] || []) {
+      last = entry.publishedAt || last;
+      dates.set(kind + ':' + entry.id, last);
+    }
   }
-  // Show each pursuit in the first few rows, and keep each source's ordering within its category.
-  const keys = Object.keys(groups) as Kind[];
-  return [...keys.flatMap(k => groups[k].slice(0, 1)), ...keys.flatMap(k => groups[k].slice(1))];
+  return dates;
 }
 
 function ReviewedBook({ title, en }: { title: string; en: boolean }) {
@@ -507,6 +516,7 @@ export default function WorksExplorer() {
     if (englishArticles.isPending || englishWorks.isPending) return [];
     return all.map(item => localize(item, (item.kind === 'articles' ? englishArticles.data : englishWorks.data)?.[item.id]));
   }, [works.data, articles.data, en, englishArticles.data, englishArticles.isPending, englishWorks.data, englishWorks.isPending]);
+  const dates = useMemo(() => sortDates(works.data || {}, articles.data || []), [works.data, articles.data]);
   const terms = address.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   // Preserve published article links whose topic now belongs in another section.
   const linkedArticle = address.type !== 'all' && entries.find(item => item.kind === 'articles' && item.id === address.item);
@@ -536,12 +546,16 @@ export default function WorksExplorer() {
       labelForWork(item, false), labelForWork(item, true)].join(' ').toLowerCase();
     return terms.every(term => searchable.includes(term));
   });
-  if (activeType === 'all' && !terms.length) {
-    const newest = visible.reduce<Work | undefined>((latest, item) =>
-      item.publishedAt && item.publishedAt > (latest?.publishedAt || '') ? item : latest, undefined);
-    if (newest) {
-      visible.splice(visible.indexOf(newest), 1);
-      visible.unshift(newest);
+  if (activeType === 'all') {
+    // Newest first, across all categories.
+    const dateOf = (item: Work) => dates.get(item.kind + ':' + item.id) || '';
+    visible.sort((a, b) => dateOf(b).localeCompare(dateOf(a)));
+    if (!terms.length) {
+      // The works behind the homepage's recent updates lead, newest update first.
+      const leading = recentlyUpdatedWorks.map(id => visible.find(item => item.id === id))
+        .filter((item): item is Work => Boolean(item));
+      for (const item of leading) visible.splice(visible.indexOf(item), 1);
+      visible.unshift(...leading);
     }
   }
   if (activeType === 'reviews') {
@@ -703,8 +717,7 @@ export default function WorksExplorer() {
                   <span className={'ex-row-icon tone-' + item.kind}>{thumbnail
                     ? <img alt="" src={import.meta.env.BASE_URL + thumbnail} loading="lazy" decoding="async" />
                     : <Icon aria-hidden="true" />}</span>
-                  <span className="ex-row-text"><small>{activeType === 'podcast' && item.featured &&
-                    <span className="ex-pin"><Pin aria-hidden="true" />{en ? 'Pinned' : '置顶'}</span>}{[category, extra !== category && extra].filter(Boolean).join(' · ')}</small>
+                  <span className="ex-row-text"><small>{[category, extra !== category && extra].filter(Boolean).join(' · ')}</small>
                     <strong lang={item.english === 'missing' ? 'zh-CN' : undefined}>{item.title}</strong>
                     {item.bookTitle && <ReviewedBook title={item.bookTitle} en={en} />}
                     {item.summary && <span className="ex-row-summary">{item.summary}</span>}</span>

@@ -1,18 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import entries from '@/data/site-updates.json';
-
-type SiteUpdate = {
-  at: string;
-  zh: string;
-  en: string;
-  href?: string;
-};
-
-const recent: SiteUpdate[] = [...entries]
-  .sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
-  .slice(0, 5);
+import { recentUpdates as recent, type SiteUpdate } from '@/lib/site-updates';
 
 const berlinTime = new Intl.DateTimeFormat('sv-SE', {
   dateStyle: 'short',
