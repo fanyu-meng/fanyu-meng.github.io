@@ -975,7 +975,16 @@
       "summary": "从在家练琴、第一次和乐队合练，到 12 月 17 日公司圣诞派对上台，弹 Teddy Swims《Lose Control》和 Elton John《I'm Still Standing》的吉他 solo。",
       "topic": "乐队现场",
       "thumbnail": "content/video-covers/2026-12-christmas-party.webp",
-      "links": []
+      "links": [
+        {
+          "label": "B 站",
+          "url": "https://www.bilibili.com/video/BV1suSbzYEQP/"
+        },
+        {
+          "label": "YouTube",
+          "url": "https://youtu.be/xxXXsEe3cKk"
+        }
+      ]
     },
     {
       "id": "2026-11-november-snow",
