@@ -2,28 +2,29 @@
 
 The publisher repository calls this script and never edits the site data itself.
 
-  store  <work-id> <video> --cover <image>   copy the original file into largeFiles
+  store  <work-id> <video> --cover <image>   copy the original file into acoustics-media-N
   attach <work-id>                           show it on the article and add a "recently updated" entry
   link   <work-id> <label> <url>             add or replace one platform link
 
-All commands accept --large-files <path> (default: the clone next to this one).
-Commit and push largeFiles main before deploying the site.
+All commands accept --media-root <folder holding the acoustics-media-N clones> (default: next to this one).
+Push the media repository and wait for its Pages build before deploying the site.
 """
 
 import argparse
 from datetime import datetime
-import filecmp
 import json
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
+
+import acoustics_media
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / 'public/content/acoustics-index.json'
 EN_INDEX = ROOT / 'public/content/en/acoustics-index.json'
 UPDATES = ROOT / 'src/data/site-updates.json'
-FOLDER = 'acoustics-media'
 LABELS = ('知乎视频', '小红书视频笔记', '公众号视频')
 LIMIT = 100 * 1000 * 1000  # GitHub refuses files over 100 MB
 
@@ -47,11 +48,8 @@ def save_index(index):
     INDEX.write_text(json.dumps(index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 
-def media_folder(args):
-    store = Path(args.large_files) if args.large_files else ROOT.parent / 'largeFiles'
-    if not (store / 'README.md').is_file():
-        fail(f'找不到 largeFiles 仓库：{store}。用 --large-files 指定。')
-    return store.resolve() / FOLDER / args.work_id
+def media_root(args):
+    return Path(args.media_root) if args.media_root else ROOT.parent
 
 
 def store(args):
@@ -62,25 +60,23 @@ def store(args):
         fail('视频超过 100 MB，GitHub 不接收。')
     if not shutil.which('ffmpeg'):
         fail('需要先安装 ffmpeg。')
-    folder = media_folder(args)
-    video, poster = folder / 'xiaohongshu.mp4', folder / 'xiaohongshu.webp'
-    if video.exists() and not filecmp.cmp(args.video, video, shallow=False):
-        fail(f'{video} 已有另一个视频，不覆盖。')
-    folder.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(args.video, video)
-    subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(args.cover),
-                    '-frames:v', '1', '-c:v', 'libwebp', '-quality', '80', str(poster)], check=True)
-    print(video)
-    print(poster)
+    with tempfile.TemporaryDirectory() as temporary:
+        poster = Path(temporary) / 'poster.webp'
+        subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(args.cover),
+                        '-frames:v', '1', '-c:v', 'libwebp', '-quality', '80', str(poster)], check=True)
+        number, folder = acoustics_media.put(media_root(args), args.work_id, args.video, poster)
+    print(folder / args.work_id / 'xiaohongshu.mp4')
+    print('仓库', folder)
+    print('地址', 'https://fanyumeng.com' + acoustics_media.web_path(number, args.work_id) + '.mp4')
 
 
 def attach(args):
-    folder = media_folder(args)
-    if not (folder / 'xiaohongshu.mp4').is_file():
-        fail('largeFiles 里还没有这个视频，先运行 store。')
+    found = acoustics_media.locate(media_root(args), args.work_id)
+    if not found:
+        fail('媒体仓库里还没有这个视频，先运行 store。')
     index = load(INDEX)
     entry = find(index, args.work_id)
-    web = f'/largeFiles/{FOLDER}/{args.work_id}/xiaohongshu'
+    web = acoustics_media.web_path(found[0], args.work_id)
     if entry.get('videoFile') not in (None, web + '.mp4'):
         fail(f'{args.work_id} 已挂了别的视频：{entry["videoFile"]}')
     translation = load(EN_INDEX).get(args.work_id)  # keyed by work ID
@@ -114,7 +110,7 @@ def link(args):
 
 def main():
     common = argparse.ArgumentParser(add_help=False)
-    common.add_argument('--large-files')
+    common.add_argument('--media-root')
     common.add_argument('work_id')
     parser = argparse.ArgumentParser(description='把定时发布的视频挂到网站文章上。')
     sub = parser.add_subparsers(required=True)
@@ -128,7 +124,10 @@ def main():
     p.add_argument('url')
     p.set_defaults(run=link)
     args = parser.parse_args()
-    args.run(args)
+    try:
+        args.run(args)
+    except acoustics_media.MediaError as error:
+        fail(str(error))
 
 
 if __name__ == '__main__':

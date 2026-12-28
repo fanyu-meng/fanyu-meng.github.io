@@ -5,9 +5,10 @@ import { componentTagger } from "lovable-tagger";
 import { creationStatsPlugin } from "./scripts/creation-stats";
 import { englishPagePlugin } from "./scripts/english-page";
 
-// Article videos live in the separate largeFiles repository; the deployment publishes it at /largeFiles/.
+// In-article videos live in largeFiles (published at /largeFiles/), title videos in the acoustics-media-N sites.
 // Local development and preview read the published copy.
-const mediaProxy = { "/largeFiles": { target: "https://fanyu-meng.github.io", changeOrigin: true } };
+const media = { target: "https://fanyumeng.com", changeOrigin: true };
+const mediaProxy = { "/largeFiles": media, "^/acoustics-media-\\d+/": media };
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({

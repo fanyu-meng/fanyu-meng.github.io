@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "prepare": "node scripts/install-stats-hook.mjs",
     "stats": "python3 scripts/profile-stats.py",
-    "postbuild": "python3 scripts/profile-stats.py --output dist/content/profile-stats.json"
+    "postbuild": "python3 scripts/profile-stats.py --output dist/content/profile-stats.json && python3 scripts/check-pages-size.py"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
